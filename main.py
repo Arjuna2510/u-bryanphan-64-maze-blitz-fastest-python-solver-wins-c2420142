@@ -182,8 +182,11 @@ def main(argv):
         with open(argv[2], "wb") as fh:
             fh.write(result.encode())
         return
-    in_dir = "/input"
-    out_dir = "/output"
+    # The grader mounts the case at /input and /output; outside a
+    # container those mounts are named by MAKEFUN_INPUT_DIR and
+    # MAKEFUN_OUTPUT_DIR instead (same values inside one).
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     if len(argv) == 1 and os.path.isdir(in_dir):
         names = [nm for nm in os.listdir(in_dir)
                  if nm.endswith(".in") and
