@@ -12,6 +12,15 @@ Modes (in priority order):
                                                 /input, write /output/<id>.out
   (no /input file)                              read stdin, write stdout
 
+Method: bidirectional breadth-first search. The grid is padded with a
+border of walls so neighbour checks need no bounds tests, and 'S'/'E'
+are located with one C-speed scan each. Both searches expand one full
+level at a time, always the side with the smaller frontier, with the
+four neighbours unrolled inline; a level's best meeting candidate is
+returned only after the whole level is done, which keeps the meeting
+distance exact. Each maze has exactly one 'S' and one 'E' on different
+cells.
+
 Python 3.13, standard library only.
 """
 
@@ -39,23 +48,112 @@ def shortest(rows, n_rows, n_cols):
     grid += wall
     if start < 0 or goal < 0:
         return -1
-    dist = [-1] * (width * (n_rows + 2))
-    dist[start] = 0
-    queue = deque((start,))
-    pop = queue.popleft
-    push = queue.append
-    while queue:
-        u = pop()
-        du = dist[u] + 1
-        for v in (u - 1, u + 1, u - width, u + width):
-            if grid[v] == 35:  # '#'
-                continue
-            if dist[v] >= 0:
-                continue
-            if v == goal:
-                return du
-            dist[v] = du
-            push(v)
+    n_cells = width * (n_rows + 2)
+    dist_s = [-1] * n_cells
+    dist_e = [-1] * n_cells
+    dist_s[start] = 0
+    dist_e[goal] = 0
+    queue_s = deque((start,))
+    queue_e = deque((goal,))
+    pop_s = queue_s.popleft
+    push_s = queue_s.append
+    pop_e = queue_e.popleft
+    push_e = queue_e.append
+    while queue_s and queue_e:
+        if len(queue_s) <= len(queue_e):
+            best = -1
+            for _ in range(len(queue_s)):
+                u = pop_s()
+                du = dist_s[u] + 1
+                v = u - 1
+                if grid[v] != 35 and dist_s[v] < 0:
+                    dv = dist_e[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_s[v] = du
+                        push_s(v)
+                v = u + 1
+                if grid[v] != 35 and dist_s[v] < 0:
+                    dv = dist_e[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_s[v] = du
+                        push_s(v)
+                v = u - width
+                if grid[v] != 35 and dist_s[v] < 0:
+                    dv = dist_e[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_s[v] = du
+                        push_s(v)
+                v = u + width
+                if grid[v] != 35 and dist_s[v] < 0:
+                    dv = dist_e[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_s[v] = du
+                        push_s(v)
+            if best >= 0:
+                return best
+        else:
+            best = -1
+            for _ in range(len(queue_e)):
+                u = pop_e()
+                du = dist_e[u] + 1
+                v = u - 1
+                if grid[v] != 35 and dist_e[v] < 0:
+                    dv = dist_s[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_e[v] = du
+                        push_e(v)
+                v = u + 1
+                if grid[v] != 35 and dist_e[v] < 0:
+                    dv = dist_s[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_e[v] = du
+                        push_e(v)
+                v = u - width
+                if grid[v] != 35 and dist_e[v] < 0:
+                    dv = dist_s[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_e[v] = du
+                        push_e(v)
+                v = u + width
+                if grid[v] != 35 and dist_e[v] < 0:
+                    dv = dist_s[v]
+                    if dv >= 0:
+                        cand = du + dv
+                        if best < 0 or cand < best:
+                            best = cand
+                    else:
+                        dist_e[v] = du
+                        push_e(v)
+            if best >= 0:
+                return best
     return -1
 
 
